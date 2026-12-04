@@ -717,7 +717,12 @@ async def test_status_not_found_is_stopped() -> None:
     assert await provider.status(handle) == SandboxStatus.STOPPED
 
 
-async def test_ready_wait_does_not_charge_time_queued_for_a_slot() -> None:
+# What a request gets when its resume outlasted the router's wait.
+_STILL_RESUMING = [(504, ""), (503, "actor swebench/gym-x is still resuming, retry")]
+
+
+@pytest.mark.parametrize("status, body", _STILL_RESUMING)
+async def test_ready_wait_does_not_charge_time_queued_for_a_slot(status: int, body: str) -> None:
     recorder = _Recorder()
     provider = substrate_provider.SubstrateProvider(
         connection={"atespace": "swebench", "template_namespace": TEMPLATE_NAMESPACE},
@@ -732,9 +737,9 @@ async def test_ready_wait_does_not_charge_time_queued_for_a_slot() -> None:
         if request.url.path != "/readyz":
             return httpx.Response(204)
         probes += 1
-        # The resume outran its deadline ten times: 0.2 s queued against a
-        # 0.05 s ready budget.
-        return httpx.Response(504) if probes <= 10 else httpx.Response(200)
+        # The resume outlasted the router's wait ten times: 0.2 s queued
+        # against a 0.05 s ready budget.
+        return httpx.Response(status, text=body) if probes <= 10 else httpx.Response(200)
 
     provider._http_client = httpx.AsyncClient(transport=httpx.MockTransport(router), base_url="http://router")
 
@@ -760,7 +765,8 @@ async def test_ready_wait_still_ends_when_the_queue_budget_is_spent() -> None:
     assert recorder.rpcs().count("DeleteActor") == 1
 
 
-async def test_exec_retries_a_bare_504_like_a_capacity_503() -> None:
+@pytest.mark.parametrize("status, body", _STILL_RESUMING)
+async def test_exec_retries_a_resume_the_router_stopped_waiting_for(status: int, body: str) -> None:
     recorder = _Recorder()
     provider = _make_provider(recorder)
     execs = 0
@@ -771,7 +777,7 @@ async def test_exec_retries_a_bare_504_like_a_capacity_503() -> None:
             return httpx.Response(200)
         execs += 1
         return (
-            httpx.Response(504)
+            httpx.Response(status, text=body)
             if execs <= 2
             else httpx.Response(200, json={"stdout": "", "stderr": "", "exit_code": 0})
         )

@@ -90,11 +90,12 @@ _CONTROL_BACKOFF_S = 0.5
 
 # The router answers 503 "actor <id> unavailable[: <reason>]" when it could not
 # place a request: the pool had no room within the parking budget, the actor
-# was mid-transition, a concurrent update conflicted, or ateapi was away. None
-# of those requests reached the actor, so sending them again is safe. A reason
-# that names a terminal state is the one exception: nothing will make that
-# actor routable again.
-_CAPACITY_MARKERS = ("router at capacity", "no worker has room")
+# was mid-transition, a concurrent update conflicted, or ateapi was away. It
+# answers 503 "actor <id> is still resuming, retry" when it stopped waiting for
+# a resume that goes on without the request. None of those requests reached the
+# actor, so sending them again is safe. A reason that names a terminal state is
+# the one exception: nothing will make that actor routable again.
+_CAPACITY_MARKERS = ("router at capacity", "no worker has room", "is still resuming")
 # Reasons that should clear within seconds: a transition in progress, a
 # concurrent-update conflict, ateapi being away. Retried for a bounded time
 # only, so an actor stranded mid-transition fails the step instead of hanging
@@ -197,11 +198,12 @@ def normalize_image(image: str) -> str:
 def _classify_unavailable(response: httpx.Response) -> str | None:
     """Return "capacity", "transient", or None for a 503 or 504 not worth retrying.
 
-    Every 503 the router makes before forwarding reads "actor <id>
-    unavailable[: <reason>]"; a bare one with no reason is ateapi being away.
-    A 504 with an empty body is the router failing a resume fast once it
-    outran its deadline (the restore queue was longer than the deadline); the
-    request never reached the actor, so it is retried like a full parking lot.
+    A 503 the router makes before forwarding reads "actor <id>
+    unavailable[: <reason>]", where a bare one with no reason is ateapi being
+    away, or "actor <id> is still resuming, retry" once the resume outlasted
+    the router's wait (the restore queue was longer than the wait). A 504
+    with an empty body is Envoy ending that wait first. In both the request
+    never reached the actor, so it is retried like a full parking lot.
     """
     if response.status_code == 504 and not response.text.strip():
         return "capacity"
