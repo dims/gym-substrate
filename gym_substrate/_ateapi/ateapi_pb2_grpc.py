@@ -120,6 +120,16 @@ class ControlStub:
                 request_serializer=ateapi__pb2.DeleteTagRequest.SerializeToString,
                 response_deserializer=ateapi__pb2.Tag.FromString,
                 _registered_method=True)
+        self.GetExternalVolume = channel.unary_unary(
+                '/substrate.ateapi.v1.Control/GetExternalVolume',
+                request_serializer=ateapi__pb2.GetExternalVolumeRequest.SerializeToString,
+                response_deserializer=ateapi__pb2.ExternalVolume.FromString,
+                _registered_method=True)
+        self.ListExternalVolumes = channel.unary_unary(
+                '/substrate.ateapi.v1.Control/ListExternalVolumes',
+                request_serializer=ateapi__pb2.ListExternalVolumesRequest.SerializeToString,
+                response_deserializer=ateapi__pb2.ListExternalVolumesResponse.FromString,
+                _registered_method=True)
         self.ListWorkers = channel.unary_unary(
                 '/substrate.ateapi.v1.Control/ListWorkers',
                 request_serializer=ateapi__pb2.ListWorkersRequest.SerializeToString,
@@ -189,6 +199,31 @@ class ControlStub:
                 '/substrate.ateapi.v1.Control/DeleteAtespace',
                 request_serializer=ateapi__pb2.DeleteAtespaceRequest.SerializeToString,
                 response_deserializer=ateapi__pb2.Atespace.FromString,
+                _registered_method=True)
+        self.CreateCsiDriver = channel.unary_unary(
+                '/substrate.ateapi.v1.Control/CreateCsiDriver',
+                request_serializer=ateapi__pb2.CreateCsiDriverRequest.SerializeToString,
+                response_deserializer=ateapi__pb2.CsiDriver.FromString,
+                _registered_method=True)
+        self.GetCsiDriver = channel.unary_unary(
+                '/substrate.ateapi.v1.Control/GetCsiDriver',
+                request_serializer=ateapi__pb2.GetCsiDriverRequest.SerializeToString,
+                response_deserializer=ateapi__pb2.CsiDriver.FromString,
+                _registered_method=True)
+        self.ListCsiDrivers = channel.unary_unary(
+                '/substrate.ateapi.v1.Control/ListCsiDrivers',
+                request_serializer=ateapi__pb2.ListCsiDriversRequest.SerializeToString,
+                response_deserializer=ateapi__pb2.ListCsiDriversResponse.FromString,
+                _registered_method=True)
+        self.UpdateCsiDriver = channel.unary_unary(
+                '/substrate.ateapi.v1.Control/UpdateCsiDriver',
+                request_serializer=ateapi__pb2.UpdateCsiDriverRequest.SerializeToString,
+                response_deserializer=ateapi__pb2.CsiDriver.FromString,
+                _registered_method=True)
+        self.DeleteCsiDriver = channel.unary_unary(
+                '/substrate.ateapi.v1.Control/DeleteCsiDriver',
+                request_serializer=ateapi__pb2.DeleteCsiDriverRequest.SerializeToString,
+                response_deserializer=ateapi__pb2.CsiDriver.FromString,
                 _registered_method=True)
         self.CreateActorTemplate = channel.unary_unary(
                 '/substrate.ateapi.v1.Control/CreateActorTemplate',
@@ -274,7 +309,8 @@ class ControlServicer:
 
     def SuspendActor(self, request, context):
         """Suspend a given actor to a new snapshot. A running actor is checkpointed
-        on its worker. A SUSPENDED actor is returned as it is.
+        on its worker. A SUSPENDED actor is returned as it is, unless an
+        `options.version` or `options.uid` guard does not match.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -377,6 +413,20 @@ class ControlServicer:
         """Delete a Tag and the external snapshot it owns. Actors created from the
         tag that have not yet been suspended still point at that external snapshot
         and become unrecoverable, so do not delete a tag while such Actors exist.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetExternalVolume(self, request, context):
+        """Get an ExternalVolume.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListExternalVolumes(self, request, context):
+        """List ExternalVolumes.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -486,8 +536,43 @@ class ControlServicer:
         raise NotImplementedError('Method not implemented!')
 
     def DeleteAtespace(self, request, context):
-        """Delete an empty Atespace. Rejects (FailedPrecondition) if any Actors or
-        Tags remain.
+        """Delete an empty Atespace. Rejects with `FAILED_PRECONDITION` if any
+        Actors, ActorTemplates, Tags or ExternalVolumes remain.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CreateCsiDriver(self, request, context):
+        """Create a CsiDriver.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetCsiDriver(self, request, context):
+        """Get a CsiDriver by name.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListCsiDrivers(self, request, context):
+        """List CsiDrivers.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateCsiDriver(self, request, context):
+        """Update a CsiDriver.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DeleteCsiDriver(self, request, context):
+        """Delete a CsiDriver.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -661,6 +746,16 @@ def add_ControlServicer_to_server(servicer, server):
                     request_deserializer=ateapi__pb2.DeleteTagRequest.FromString,
                     response_serializer=ateapi__pb2.Tag.SerializeToString,
             ),
+            'GetExternalVolume': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetExternalVolume,
+                    request_deserializer=ateapi__pb2.GetExternalVolumeRequest.FromString,
+                    response_serializer=ateapi__pb2.ExternalVolume.SerializeToString,
+            ),
+            'ListExternalVolumes': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListExternalVolumes,
+                    request_deserializer=ateapi__pb2.ListExternalVolumesRequest.FromString,
+                    response_serializer=ateapi__pb2.ListExternalVolumesResponse.SerializeToString,
+            ),
             'ListWorkers': grpc.unary_unary_rpc_method_handler(
                     servicer.ListWorkers,
                     request_deserializer=ateapi__pb2.ListWorkersRequest.FromString,
@@ -730,6 +825,31 @@ def add_ControlServicer_to_server(servicer, server):
                     servicer.DeleteAtespace,
                     request_deserializer=ateapi__pb2.DeleteAtespaceRequest.FromString,
                     response_serializer=ateapi__pb2.Atespace.SerializeToString,
+            ),
+            'CreateCsiDriver': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateCsiDriver,
+                    request_deserializer=ateapi__pb2.CreateCsiDriverRequest.FromString,
+                    response_serializer=ateapi__pb2.CsiDriver.SerializeToString,
+            ),
+            'GetCsiDriver': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetCsiDriver,
+                    request_deserializer=ateapi__pb2.GetCsiDriverRequest.FromString,
+                    response_serializer=ateapi__pb2.CsiDriver.SerializeToString,
+            ),
+            'ListCsiDrivers': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListCsiDrivers,
+                    request_deserializer=ateapi__pb2.ListCsiDriversRequest.FromString,
+                    response_serializer=ateapi__pb2.ListCsiDriversResponse.SerializeToString,
+            ),
+            'UpdateCsiDriver': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateCsiDriver,
+                    request_deserializer=ateapi__pb2.UpdateCsiDriverRequest.FromString,
+                    response_serializer=ateapi__pb2.CsiDriver.SerializeToString,
+            ),
+            'DeleteCsiDriver': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteCsiDriver,
+                    request_deserializer=ateapi__pb2.DeleteCsiDriverRequest.FromString,
+                    response_serializer=ateapi__pb2.CsiDriver.SerializeToString,
             ),
             'CreateActorTemplate': grpc.unary_unary_rpc_method_handler(
                     servicer.CreateActorTemplate,
@@ -1258,6 +1378,60 @@ class Control:
             _registered_method=True)
 
     @staticmethod
+    def GetExternalVolume(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/substrate.ateapi.v1.Control/GetExternalVolume',
+            ateapi__pb2.GetExternalVolumeRequest.SerializeToString,
+            ateapi__pb2.ExternalVolume.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListExternalVolumes(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/substrate.ateapi.v1.Control/ListExternalVolumes',
+            ateapi__pb2.ListExternalVolumesRequest.SerializeToString,
+            ateapi__pb2.ListExternalVolumesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
     def ListWorkers(request,
             target,
             options=(),
@@ -1625,6 +1799,141 @@ class Control:
             '/substrate.ateapi.v1.Control/DeleteAtespace',
             ateapi__pb2.DeleteAtespaceRequest.SerializeToString,
             ateapi__pb2.Atespace.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateCsiDriver(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/substrate.ateapi.v1.Control/CreateCsiDriver',
+            ateapi__pb2.CreateCsiDriverRequest.SerializeToString,
+            ateapi__pb2.CsiDriver.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetCsiDriver(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/substrate.ateapi.v1.Control/GetCsiDriver',
+            ateapi__pb2.GetCsiDriverRequest.SerializeToString,
+            ateapi__pb2.CsiDriver.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListCsiDrivers(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/substrate.ateapi.v1.Control/ListCsiDrivers',
+            ateapi__pb2.ListCsiDriversRequest.SerializeToString,
+            ateapi__pb2.ListCsiDriversResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateCsiDriver(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/substrate.ateapi.v1.Control/UpdateCsiDriver',
+            ateapi__pb2.UpdateCsiDriverRequest.SerializeToString,
+            ateapi__pb2.CsiDriver.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteCsiDriver(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/substrate.ateapi.v1.Control/DeleteCsiDriver',
+            ateapi__pb2.DeleteCsiDriverRequest.SerializeToString,
+            ateapi__pb2.CsiDriver.FromString,
             options,
             channel_credentials,
             insecure,

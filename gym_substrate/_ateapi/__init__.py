@@ -21,7 +21,7 @@ rather than editing by hand.
 from gym_substrate._ateapi import ateapi_pb2, ateapi_pb2_grpc
 
 
-# Substrate commit whose pkg/proto/ateapipb/ateapi.proto these stubs were generated from.
-SUBSTRATE_COMMIT = "0ddbf78d54bb6da2ccb01125b7e085aa14d555a6"
+# Substrate commit whose api/ateapi/v1/ateapi.proto these stubs were generated from.
+SUBSTRATE_COMMIT = "09501b6b537d7a66cd824b99c1630bb7f4dd9a8b"
 
 __all__ = ["SUBSTRATE_COMMIT", "ateapi_pb2", "ateapi_pb2_grpc"]

@@ -120,6 +120,8 @@ RESOURCE_FIELD_NUMBER: _ClassVar[int]
 resource: _descriptor.FieldDescriptor
 METHOD_FIELD_NUMBER: _ClassVar[int]
 method: _descriptor.FieldDescriptor
+FIELD_FIELD_NUMBER: _ClassVar[int]
+field: _descriptor.FieldDescriptor
 
 class ObjectSnapshot(_message.Message):
     __slots__ = ("snapshot_uri",)
@@ -189,10 +191,10 @@ class ResourceMetadata(_message.Message):
 class ExternalVolumes(_message.Message):
     __slots__ = ("volumes",)
     VOLUMES_FIELD_NUMBER: _ClassVar[int]
-    volumes: _containers.RepeatedCompositeFieldContainer[ExternalVolumeStatus]
-    def __init__(self, volumes: _Optional[_Iterable[_Union[ExternalVolumeStatus, _Mapping]]] = ...) -> None: ...
+    volumes: _containers.RepeatedCompositeFieldContainer[ActorExternalVolumeStatus]
+    def __init__(self, volumes: _Optional[_Iterable[_Union[ActorExternalVolumeStatus, _Mapping]]] = ...) -> None: ...
 
-class ExternalVolumeStatus(_message.Message):
+class ActorExternalVolumeStatus(_message.Message):
     __slots__ = ("name", "storage_volume_id", "volume_type", "volume_context")
     class VolumeContextEntry(_message.Message):
         __slots__ = ("key", "value")
@@ -296,16 +298,44 @@ class HttpRuleEffects(_message.Message):
     def __init__(self, replace_headers: _Optional[_Iterable[_Union[CredentialHeader, _Mapping]]] = ...) -> None: ...
 
 class CredentialHeader(_message.Message):
-    __slots__ = ("header", "prefix", "credential_uri", "actor_jwt")
+    __slots__ = ("header", "prefix", "credential_uri", "actor_jwt", "token_exchange")
     HEADER_FIELD_NUMBER: _ClassVar[int]
     PREFIX_FIELD_NUMBER: _ClassVar[int]
     CREDENTIAL_URI_FIELD_NUMBER: _ClassVar[int]
     ACTOR_JWT_FIELD_NUMBER: _ClassVar[int]
+    TOKEN_EXCHANGE_FIELD_NUMBER: _ClassVar[int]
     header: str
     prefix: str
     credential_uri: str
     actor_jwt: ActorJwtSource
-    def __init__(self, header: _Optional[str] = ..., prefix: _Optional[str] = ..., credential_uri: _Optional[str] = ..., actor_jwt: _Optional[_Union[ActorJwtSource, _Mapping]] = ...) -> None: ...
+    token_exchange: TokenExchangeSource
+    def __init__(self, header: _Optional[str] = ..., prefix: _Optional[str] = ..., credential_uri: _Optional[str] = ..., actor_jwt: _Optional[_Union[ActorJwtSource, _Mapping]] = ..., token_exchange: _Optional[_Union[TokenExchangeSource, _Mapping]] = ...) -> None: ...
+
+class TokenExchangeSource(_message.Message):
+    __slots__ = ("token_url", "subject_actor_jwt", "resources", "audiences", "scopes", "requested_token_type", "additional_parameters")
+    TOKEN_URL_FIELD_NUMBER: _ClassVar[int]
+    SUBJECT_ACTOR_JWT_FIELD_NUMBER: _ClassVar[int]
+    RESOURCES_FIELD_NUMBER: _ClassVar[int]
+    AUDIENCES_FIELD_NUMBER: _ClassVar[int]
+    SCOPES_FIELD_NUMBER: _ClassVar[int]
+    REQUESTED_TOKEN_TYPE_FIELD_NUMBER: _ClassVar[int]
+    ADDITIONAL_PARAMETERS_FIELD_NUMBER: _ClassVar[int]
+    token_url: str
+    subject_actor_jwt: ActorJwtSource
+    resources: _containers.RepeatedScalarFieldContainer[str]
+    audiences: _containers.RepeatedScalarFieldContainer[str]
+    scopes: _containers.RepeatedScalarFieldContainer[str]
+    requested_token_type: str
+    additional_parameters: _containers.RepeatedCompositeFieldContainer[FormEntry]
+    def __init__(self, token_url: _Optional[str] = ..., subject_actor_jwt: _Optional[_Union[ActorJwtSource, _Mapping]] = ..., resources: _Optional[_Iterable[str]] = ..., audiences: _Optional[_Iterable[str]] = ..., scopes: _Optional[_Iterable[str]] = ..., requested_token_type: _Optional[str] = ..., additional_parameters: _Optional[_Iterable[_Union[FormEntry, _Mapping]]] = ...) -> None: ...
+
+class FormEntry(_message.Message):
+    __slots__ = ("key", "value")
+    KEY_FIELD_NUMBER: _ClassVar[int]
+    VALUE_FIELD_NUMBER: _ClassVar[int]
+    key: str
+    value: str
+    def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
 
 class ActorJwtSource(_message.Message):
     __slots__ = ("audiences", "expiration_seconds")
@@ -342,7 +372,7 @@ class ActorCrash(_message.Message):
     def __init__(self, message: _Optional[str] = ..., crash_time: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class WorkerAssignment(_message.Message):
-    __slots__ = ("worker", "worker_namespace", "worker_pool", "worker_pod", "worker_pod_uid", "worker_pod_ips", "node_name", "worker_epoch", "sandbox_runtime", "worker_spiffe_id")
+    __slots__ = ("worker", "worker_namespace", "worker_pool", "worker_pod", "worker_pod_uid", "worker_pod_ips", "node_name", "worker_epoch", "sandbox_runtime", "worker_spiffe_id", "actor_activation_uid")
     WORKER_FIELD_NUMBER: _ClassVar[int]
     WORKER_NAMESPACE_FIELD_NUMBER: _ClassVar[int]
     WORKER_POOL_FIELD_NUMBER: _ClassVar[int]
@@ -353,6 +383,7 @@ class WorkerAssignment(_message.Message):
     WORKER_EPOCH_FIELD_NUMBER: _ClassVar[int]
     SANDBOX_RUNTIME_FIELD_NUMBER: _ClassVar[int]
     WORKER_SPIFFE_ID_FIELD_NUMBER: _ClassVar[int]
+    ACTOR_ACTIVATION_UID_FIELD_NUMBER: _ClassVar[int]
     worker: ObjectRef
     worker_namespace: str
     worker_pool: str
@@ -363,7 +394,8 @@ class WorkerAssignment(_message.Message):
     worker_epoch: int
     sandbox_runtime: ActorSandboxRuntime
     worker_spiffe_id: str
-    def __init__(self, worker: _Optional[_Union[ObjectRef, _Mapping]] = ..., worker_namespace: _Optional[str] = ..., worker_pool: _Optional[str] = ..., worker_pod: _Optional[str] = ..., worker_pod_uid: _Optional[str] = ..., worker_pod_ips: _Optional[_Iterable[str]] = ..., node_name: _Optional[str] = ..., worker_epoch: _Optional[int] = ..., sandbox_runtime: _Optional[_Union[ActorSandboxRuntime, _Mapping]] = ..., worker_spiffe_id: _Optional[str] = ...) -> None: ...
+    actor_activation_uid: str
+    def __init__(self, worker: _Optional[_Union[ObjectRef, _Mapping]] = ..., worker_namespace: _Optional[str] = ..., worker_pool: _Optional[str] = ..., worker_pod: _Optional[str] = ..., worker_pod_uid: _Optional[str] = ..., worker_pod_ips: _Optional[_Iterable[str]] = ..., node_name: _Optional[str] = ..., worker_epoch: _Optional[int] = ..., sandbox_runtime: _Optional[_Union[ActorSandboxRuntime, _Mapping]] = ..., worker_spiffe_id: _Optional[str] = ..., actor_activation_uid: _Optional[str] = ...) -> None: ...
 
 class TagStatus(_message.Message):
     __slots__ = ("snapshot", "actor_template_uid")
@@ -384,6 +416,37 @@ class Tag(_message.Message):
     scope: TagScope
     source_actor: ObjectRef
     def __init__(self, metadata: _Optional[_Union[ResourceMetadata, _Mapping]] = ..., status: _Optional[_Union[TagStatus, _Mapping]] = ..., scope: _Optional[_Union[TagScope, str]] = ..., source_actor: _Optional[_Union[ObjectRef, _Mapping]] = ...) -> None: ...
+
+class ExternalVolume(_message.Message):
+    __slots__ = ("metadata", "status")
+    METADATA_FIELD_NUMBER: _ClassVar[int]
+    STATUS_FIELD_NUMBER: _ClassVar[int]
+    metadata: ResourceMetadata
+    status: ExternalVolumeStatus
+    def __init__(self, metadata: _Optional[_Union[ResourceMetadata, _Mapping]] = ..., status: _Optional[_Union[ExternalVolumeStatus, _Mapping]] = ...) -> None: ...
+
+class ExternalVolumeStatus(_message.Message):
+    __slots__ = ("csi",)
+    CSI_FIELD_NUMBER: _ClassVar[int]
+    csi: CsiVolumeStatus
+    def __init__(self, csi: _Optional[_Union[CsiVolumeStatus, _Mapping]] = ...) -> None: ...
+
+class CsiVolumeStatus(_message.Message):
+    __slots__ = ("volume_id", "driver_name", "volume_context")
+    class VolumeContextEntry(_message.Message):
+        __slots__ = ("key", "value")
+        KEY_FIELD_NUMBER: _ClassVar[int]
+        VALUE_FIELD_NUMBER: _ClassVar[int]
+        key: str
+        value: str
+        def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
+    VOLUME_ID_FIELD_NUMBER: _ClassVar[int]
+    DRIVER_NAME_FIELD_NUMBER: _ClassVar[int]
+    VOLUME_CONTEXT_FIELD_NUMBER: _ClassVar[int]
+    volume_id: str
+    driver_name: str
+    volume_context: _containers.ScalarMap[str, str]
+    def __init__(self, volume_id: _Optional[str] = ..., driver_name: _Optional[str] = ..., volume_context: _Optional[_Mapping[str, str]] = ...) -> None: ...
 
 class Atespace(_message.Message):
     __slots__ = ("metadata",)
@@ -563,6 +626,32 @@ class ExternalVolumeTemplate(_message.Message):
     storage_class_name: str
     def __init__(self, capacity_bytes: _Optional[int] = ..., storage_class_name: _Optional[str] = ...) -> None: ...
 
+class CsiDriver(_message.Message):
+    __slots__ = ("metadata", "driver_name", "controller_endpoint", "tls")
+    METADATA_FIELD_NUMBER: _ClassVar[int]
+    DRIVER_NAME_FIELD_NUMBER: _ClassVar[int]
+    CONTROLLER_ENDPOINT_FIELD_NUMBER: _ClassVar[int]
+    TLS_FIELD_NUMBER: _ClassVar[int]
+    metadata: ResourceMetadata
+    driver_name: str
+    controller_endpoint: CsiDriverEndpoint
+    tls: CsiDriverTlsConfig
+    def __init__(self, metadata: _Optional[_Union[ResourceMetadata, _Mapping]] = ..., driver_name: _Optional[str] = ..., controller_endpoint: _Optional[_Union[CsiDriverEndpoint, _Mapping]] = ..., tls: _Optional[_Union[CsiDriverTlsConfig, _Mapping]] = ...) -> None: ...
+
+class CsiDriverEndpoint(_message.Message):
+    __slots__ = ("host", "port")
+    HOST_FIELD_NUMBER: _ClassVar[int]
+    PORT_FIELD_NUMBER: _ClassVar[int]
+    host: str
+    port: int
+    def __init__(self, host: _Optional[str] = ..., port: _Optional[int] = ...) -> None: ...
+
+class CsiDriverTlsConfig(_message.Message):
+    __slots__ = ("server_name",)
+    SERVER_NAME_FIELD_NUMBER: _ClassVar[int]
+    server_name: str
+    def __init__(self, server_name: _Optional[str] = ...) -> None: ...
+
 class SystemInfoVolumeSource(_message.Message):
     __slots__ = ("data_sources",)
     DATA_SOURCES_FIELD_NUMBER: _ClassVar[int]
@@ -641,6 +730,46 @@ class DeleteAtespaceRequest(_message.Message):
     options: DeleteOptions
     def __init__(self, atespace: _Optional[_Union[ObjectRef, _Mapping]] = ..., options: _Optional[_Union[DeleteOptions, _Mapping]] = ...) -> None: ...
 
+class CreateCsiDriverRequest(_message.Message):
+    __slots__ = ("csi_driver",)
+    CSI_DRIVER_FIELD_NUMBER: _ClassVar[int]
+    csi_driver: CsiDriver
+    def __init__(self, csi_driver: _Optional[_Union[CsiDriver, _Mapping]] = ...) -> None: ...
+
+class GetCsiDriverRequest(_message.Message):
+    __slots__ = ("csi_driver",)
+    CSI_DRIVER_FIELD_NUMBER: _ClassVar[int]
+    csi_driver: ObjectRef
+    def __init__(self, csi_driver: _Optional[_Union[ObjectRef, _Mapping]] = ...) -> None: ...
+
+class ListCsiDriversRequest(_message.Message):
+    __slots__ = ("options",)
+    OPTIONS_FIELD_NUMBER: _ClassVar[int]
+    options: ListOptions
+    def __init__(self, options: _Optional[_Union[ListOptions, _Mapping]] = ...) -> None: ...
+
+class ListCsiDriversResponse(_message.Message):
+    __slots__ = ("csi_drivers", "next_page_token")
+    CSI_DRIVERS_FIELD_NUMBER: _ClassVar[int]
+    NEXT_PAGE_TOKEN_FIELD_NUMBER: _ClassVar[int]
+    csi_drivers: _containers.RepeatedCompositeFieldContainer[CsiDriver]
+    next_page_token: str
+    def __init__(self, csi_drivers: _Optional[_Iterable[_Union[CsiDriver, _Mapping]]] = ..., next_page_token: _Optional[str] = ...) -> None: ...
+
+class UpdateCsiDriverRequest(_message.Message):
+    __slots__ = ("csi_driver",)
+    CSI_DRIVER_FIELD_NUMBER: _ClassVar[int]
+    csi_driver: CsiDriver
+    def __init__(self, csi_driver: _Optional[_Union[CsiDriver, _Mapping]] = ...) -> None: ...
+
+class DeleteCsiDriverRequest(_message.Message):
+    __slots__ = ("csi_driver", "options")
+    CSI_DRIVER_FIELD_NUMBER: _ClassVar[int]
+    OPTIONS_FIELD_NUMBER: _ClassVar[int]
+    csi_driver: ObjectRef
+    options: DeleteOptions
+    def __init__(self, csi_driver: _Optional[_Union[ObjectRef, _Mapping]] = ..., options: _Optional[_Union[DeleteOptions, _Mapping]] = ...) -> None: ...
+
 class CreateActorTemplateRequest(_message.Message):
     __slots__ = ("actor_template",)
     ACTOR_TEMPLATE_FIELD_NUMBER: _ClassVar[int]
@@ -710,16 +839,29 @@ class SuspendActorResponse(_message.Message):
     def __init__(self, actor: _Optional[_Union[Actor, _Mapping]] = ...) -> None: ...
 
 class SuspendOptions(_message.Message):
-    __slots__ = ("mode",)
+    __slots__ = ("mode", "version", "uid")
     MODE_FIELD_NUMBER: _ClassVar[int]
+    VERSION_FIELD_NUMBER: _ClassVar[int]
+    UID_FIELD_NUMBER: _ClassVar[int]
     mode: DurabilityMode
-    def __init__(self, mode: _Optional[_Union[DurabilityMode, str]] = ...) -> None: ...
+    version: int
+    uid: str
+    def __init__(self, mode: _Optional[_Union[DurabilityMode, str]] = ..., version: _Optional[int] = ..., uid: _Optional[str] = ...) -> None: ...
 
 class ResumeActorRequest(_message.Message):
-    __slots__ = ("actor",)
+    __slots__ = ("actor", "options")
+    class Options(_message.Message):
+        __slots__ = ("version", "uid")
+        VERSION_FIELD_NUMBER: _ClassVar[int]
+        UID_FIELD_NUMBER: _ClassVar[int]
+        version: int
+        uid: str
+        def __init__(self, version: _Optional[int] = ..., uid: _Optional[str] = ...) -> None: ...
     ACTOR_FIELD_NUMBER: _ClassVar[int]
+    OPTIONS_FIELD_NUMBER: _ClassVar[int]
     actor: ObjectRef
-    def __init__(self, actor: _Optional[_Union[ObjectRef, _Mapping]] = ...) -> None: ...
+    options: ResumeActorRequest.Options
+    def __init__(self, actor: _Optional[_Union[ObjectRef, _Mapping]] = ..., options: _Optional[_Union[ResumeActorRequest.Options, _Mapping]] = ...) -> None: ...
 
 class ResumeActorResponse(_message.Message):
     __slots__ = ("actor", "resumed")
@@ -730,10 +872,19 @@ class ResumeActorResponse(_message.Message):
     def __init__(self, actor: _Optional[_Union[Actor, _Mapping]] = ..., resumed: _Optional[bool] = ...) -> None: ...
 
 class RevertActorRequest(_message.Message):
-    __slots__ = ("actor",)
+    __slots__ = ("actor", "options")
+    class Options(_message.Message):
+        __slots__ = ("version", "uid")
+        VERSION_FIELD_NUMBER: _ClassVar[int]
+        UID_FIELD_NUMBER: _ClassVar[int]
+        version: int
+        uid: str
+        def __init__(self, version: _Optional[int] = ..., uid: _Optional[str] = ...) -> None: ...
     ACTOR_FIELD_NUMBER: _ClassVar[int]
+    OPTIONS_FIELD_NUMBER: _ClassVar[int]
     actor: ObjectRef
-    def __init__(self, actor: _Optional[_Union[ObjectRef, _Mapping]] = ...) -> None: ...
+    options: RevertActorRequest.Options
+    def __init__(self, actor: _Optional[_Union[ObjectRef, _Mapping]] = ..., options: _Optional[_Union[RevertActorRequest.Options, _Mapping]] = ...) -> None: ...
 
 class RevertActorResponse(_message.Message):
     __slots__ = ("actor",)
@@ -842,6 +993,28 @@ class DeleteTagRequest(_message.Message):
     tag: ObjectRef
     options: DeleteOptions
     def __init__(self, tag: _Optional[_Union[ObjectRef, _Mapping]] = ..., options: _Optional[_Union[DeleteOptions, _Mapping]] = ...) -> None: ...
+
+class GetExternalVolumeRequest(_message.Message):
+    __slots__ = ("external_volume",)
+    EXTERNAL_VOLUME_FIELD_NUMBER: _ClassVar[int]
+    external_volume: ObjectRef
+    def __init__(self, external_volume: _Optional[_Union[ObjectRef, _Mapping]] = ...) -> None: ...
+
+class ListExternalVolumesRequest(_message.Message):
+    __slots__ = ("atespace", "options")
+    ATESPACE_FIELD_NUMBER: _ClassVar[int]
+    OPTIONS_FIELD_NUMBER: _ClassVar[int]
+    atespace: str
+    options: ListOptions
+    def __init__(self, atespace: _Optional[str] = ..., options: _Optional[_Union[ListOptions, _Mapping]] = ...) -> None: ...
+
+class ListExternalVolumesResponse(_message.Message):
+    __slots__ = ("external_volumes", "next_page_token")
+    EXTERNAL_VOLUMES_FIELD_NUMBER: _ClassVar[int]
+    NEXT_PAGE_TOKEN_FIELD_NUMBER: _ClassVar[int]
+    external_volumes: _containers.RepeatedCompositeFieldContainer[ExternalVolume]
+    next_page_token: str
+    def __init__(self, external_volumes: _Optional[_Iterable[_Union[ExternalVolume, _Mapping]]] = ..., next_page_token: _Optional[str] = ...) -> None: ...
 
 class DeleteOptions(_message.Message):
     __slots__ = ("version", "uid")
@@ -1187,16 +1360,18 @@ class RequestActorSuspendResponse(_message.Message):
     def __init__(self, actor: _Optional[_Union[Actor, _Mapping]] = ...) -> None: ...
 
 class ReportActorCrashedRequest(_message.Message):
-    __slots__ = ("worker", "actor", "actor_uid", "message")
+    __slots__ = ("worker", "actor", "actor_uid", "message", "activation_uid")
     WORKER_FIELD_NUMBER: _ClassVar[int]
     ACTOR_FIELD_NUMBER: _ClassVar[int]
     ACTOR_UID_FIELD_NUMBER: _ClassVar[int]
     MESSAGE_FIELD_NUMBER: _ClassVar[int]
+    ACTIVATION_UID_FIELD_NUMBER: _ClassVar[int]
     worker: ObjectRef
     actor: ObjectRef
     actor_uid: str
     message: str
-    def __init__(self, worker: _Optional[_Union[ObjectRef, _Mapping]] = ..., actor: _Optional[_Union[ObjectRef, _Mapping]] = ..., actor_uid: _Optional[str] = ..., message: _Optional[str] = ...) -> None: ...
+    activation_uid: str
+    def __init__(self, worker: _Optional[_Union[ObjectRef, _Mapping]] = ..., actor: _Optional[_Union[ObjectRef, _Mapping]] = ..., actor_uid: _Optional[str] = ..., message: _Optional[str] = ..., activation_uid: _Optional[str] = ...) -> None: ...
 
 class ReportActorCrashedResponse(_message.Message):
     __slots__ = ("actor",)
@@ -1327,7 +1502,29 @@ class ResourceAnnotation(_message.Message):
     def __init__(self, parents: _Optional[_Iterable[str]] = ..., singleton: _Optional[bool] = ..., scope: _Optional[_Union[Scope, str]] = ..., plural: _Optional[str] = ...) -> None: ...
 
 class MethodAnnotation(_message.Message):
-    __slots__ = ("resource",)
+    __slots__ = ("resource", "preview_gate")
     RESOURCE_FIELD_NUMBER: _ClassVar[int]
+    PREVIEW_GATE_FIELD_NUMBER: _ClassVar[int]
     resource: str
-    def __init__(self, resource: _Optional[str] = ...) -> None: ...
+    preview_gate: MethodPreviewGate
+    def __init__(self, resource: _Optional[str] = ..., preview_gate: _Optional[_Union[MethodPreviewGate, _Mapping]] = ...) -> None: ...
+
+class MethodPreviewGate(_message.Message):
+    __slots__ = ("name",)
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    name: str
+    def __init__(self, name: _Optional[str] = ...) -> None: ...
+
+class FieldAnnotation(_message.Message):
+    __slots__ = ("preview_gate",)
+    PREVIEW_GATE_FIELD_NUMBER: _ClassVar[int]
+    preview_gate: FieldPreviewGate
+    def __init__(self, preview_gate: _Optional[_Union[FieldPreviewGate, _Mapping]] = ...) -> None: ...
+
+class FieldPreviewGate(_message.Message):
+    __slots__ = ("name", "allow_when_disabled")
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    ALLOW_WHEN_DISABLED_FIELD_NUMBER: _ClassVar[int]
+    name: str
+    allow_when_disabled: bool
+    def __init__(self, name: _Optional[str] = ..., allow_when_disabled: _Optional[bool] = ...) -> None: ...
