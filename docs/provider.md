@@ -43,7 +43,7 @@ image, which runs untouched, and sets it as the container command.
 - [#4471](https://github.com/NVIDIA-NeMo/Gym/pull/4471): the per-instance sandbox config is replaced atomically. Concurrent rollouts tore it.
 - [#4551](https://github.com/NVIDIA-NeMo/Gym/pull/4551): a distribution that publishes a `nemo_gym.sandbox_providers` entry point is installed into every server venv through `head_server_deps`.
 
-**Substrate.** Any install of `main` at or past b5b348183 (2026-10-18) runs the provider: it parks an actor with `SuspendActor` in the asynchronous mode (the snapshot stays on the node and uploads in the background), which Substrate added in #2805 and made the only form when #2813 removed `PauseActor`. Runs with more sandboxes than slots used these pull requests as well:
+**Substrate.** Any install of `main` at or past b5b348183 (2026-10-18) runs the provider: it parks an actor with `SuspendActor` in the asynchronous mode (the snapshot stays on the node and uploads in the background), which Substrate added in #2805 and made the only form when #2813 removed `PauseActor`. The stubs in `gym_substrate/_ateapi` follow `main` at 09501b6b5 (2026-12-03). Stock `main` carries a pool of 16 slots with up to 128 sandboxes on one kind node (see Last tested). Runs at 384 slots and more used these pull requests as well. None of them was merged: #2558 is open and the others are closed.
 
 - [agent-substrate/substrate#2558](https://github.com/agent-substrate/substrate/pull/2558): a lifecycle workflow runs to its end when the caller goes away. Without it a `SuspendActor` that outruns the client deadline leaves the actor `SUSPENDING` for good.
 - [#2491](https://github.com/agent-substrate/substrate/pull/2491): a retried pause reuses the checkpoint image a cancelled attempt left instead of crashing the actor.
@@ -52,7 +52,7 @@ image, which runs untouched, and sets it as the container command.
 - [#2493](https://github.com/agent-substrate/substrate/pull/2493), [#2496](https://github.com/agent-substrate/substrate/pull/2496), [#2557](https://github.com/agent-substrate/substrate/pull/2557): ateapi's PostgreSQL pool defaults to 20 connections, the postgres probes get 5 s and 10 s timeouts, and the control-plane pods get CPU requests and 5 s probes. Without them a few hundred sandboxes per node starve the control plane.
 - [#2560](https://github.com/agent-substrate/substrate/pull/2560): the router's route timeout, parked budget and ext_proc breaker become install settings. Without it, patch the router Deployment after every install (see Cluster).
 
-Last tested: the plugin at a1f746c against Substrate `main` ddb46651d with those changes merged, on kind with two worker nodes and the micro-VM class (`RUNTIME=microvm`), and Gym `main` b3103ea8a with #4551 (2026-10-19).
+Last tested (2026-12-03): the plugin at 5f5ec3d against stock Substrate `main` 09501b6b5 and Gym `main` f5727a6a1, on kind with one node, on arm64 (72 threads, 486 GiB) and on amd64 (32 threads, 125 GiB), with the gVisor class and the micro-VM class. On each host and class: the gate (`hack/rerun-all.sh --wipe`) and the ladder of 16 slots (`SLOTS=16 scripts/ladder/ladder-chain.sh s2a s1b4x light s2b s4`, up to 128 sandboxes); on the micro-VM class also the probes and the burst of 64. Every arm passed with no error, no crashed actor and no restart in `ate-system`.
 
 **Tools.** `kubectl`, `kubectl-ate` (built from the Substrate checkout), `ko`, `go`, `uv`, and `docker` to push images into the cluster's registry.
 
@@ -86,11 +86,11 @@ has the router's mechanics and defaults.
   that may step at once; a run of 1536 sandboxes set it to `8192`.
 
 [agent-substrate/substrate#2560](https://github.com/agent-substrate/substrate/pull/2560)
-makes these install settings (`ATE_ATENET_ROUTE_TIMEOUT`,
-`ATE_ATENET_PARKED_REQUEST_BUDGET`, `ATE_ATENET_EXTPROC_MAX_REQUESTS`) and sizes the
-router's grace period with the budget. Until it merges, patch the Deployment after every
-install, since a reinstall reverts it; a router rollout then cuts parked requests,
-because the grace period is not raised:
+made these install settings (`ATE_ATENET_ROUTE_TIMEOUT`,
+`ATE_ATENET_PARKED_REQUEST_BUDGET`, `ATE_ATENET_EXTPROC_MAX_REQUESTS`) and sized the
+router's grace period with the budget. It is closed, so patch the Deployment after every
+install, since a reinstall reverts it (`hack/kind-up.sh` does this); a router rollout
+then cuts parked requests, because the grace period is not raised:
 
 ```bash
 kubectl -n ate-system patch deploy atenet-router --type=json -p='[
@@ -119,10 +119,11 @@ create one pool per node with a `nodeSelector`: a paused actor's snapshot stays 
 node and its next resume must land there.
 
 **Control plane under load.** Hundreds of sandboxes per node starve the control-plane
-pods that share the nodes. Until
+pods that share the nodes.
 [#2557](https://github.com/agent-substrate/substrate/pull/2557),
 [#2496](https://github.com/agent-substrate/substrate/pull/2496) and
-[#2493](https://github.com/agent-substrate/substrate/pull/2493) merge: give
+[#2493](https://github.com/agent-substrate/substrate/pull/2493) had these settings and
+are closed, so set them by hand: give
 `ate-api-server`, `atenet-router`, `atenet-egress`, `ate-controller` and `atelet` CPU
 requests and probes of 5 s with a failure threshold of 6; give postgres probe timeouts of
 5 s (readiness) and 10 s (liveness), `max_connections=500` and a CPU request; start
@@ -136,8 +137,10 @@ host:port that reaches the `api` Service (gRPC over TLS, 443) and the `atenet-ro
 Service (mTLS, 443). The router allows the SPIFFE IDs in its `--ingress-allowed-spiffe-ids`
 (`hack/kind-up.sh` installs with the one `kubectl ate proxy actor` presents,
 `spiffe://cluster.local/ns/ate-system/sa/atenet-client`). The provider presents the same
-identity, from a certificate it requests through a PodCertificateRequest once per process and
-renews after 12 h, and verifies the router against `connection.router_server_name`
+identity, from a certificate it requests through a PodCertificateRequest and requests again
+after 12 h. The processes on a host share it in a file under `ROUTER_CERT_DIR` (default
+`~/.cache/gym-substrate`), one file per cluster CA. The provider
+verifies the router against `connection.router_server_name`
 (`atenet-router.ate-system.svc`) whatever address it dials. A port-forward serves a smoke. For a run, apply
 `manifests/nodeports.yaml` (30443 and 30080 on every node): `kubectl port-forward`
 collapsed under load and cancelled in-flight pauses. On kind the node address is
