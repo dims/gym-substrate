@@ -2,9 +2,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Between a control-plane change and the next arm: every gym worker ACTIVE, the sandbox assets
-# prewarmed on each atelet, restart counters, one provider smoke through the NodePorts, no actor
-# left. Exit 1 when the workers or the smoke fail.
+# Between a control-plane change and the next arm: every gym worker ACTIVE, each atelet's node,
+# restart counters, one provider smoke through the NodePorts, no actor left. Exit 1 when the
+# workers or the smoke fail.
 #   scripts/ladder/boundary-check.sh
 # Environment: WORK (hack/_lib.sh), GYM_DIR (default WORK/gym), WANT_WORKERS (default: the
 # replicas of the gym pools).
@@ -18,7 +18,7 @@ n=0; for i in $(seq 1 60); do n=$(kubectl ate get workers 2>/dev/null | awk '$2 
 ev "gym workers ACTIVE $n of $WANT after $((i * 5)) s"
 pods=$(kubectl -n ate-system get pods --no-headers | awk '/atelet/ {print $1}')
 for p in $pods; do
-  echo "$p $(kubectl -n ate-system get pod "$p" -o jsonpath='{.spec.nodeName} restarts={.status.containerStatuses[*].restartCount}') $(kubectl -n ate-system logs "$p" -c atelet 2>/dev/null | grep -E 'Sandbox assets prewarmed|prewarm failed' | tail -1 | grep -o -E 'version=[^ ]+|assets=[0-9]+|prewarm failed' | tr '\n' ' ')"
+  echo "$p $(kubectl -n ate-system get pod "$p" -o jsonpath='{.spec.nodeName} restarts={.status.containerStatuses[*].restartCount}')"
 done
 kubectl -n ate-system get pods --no-headers | awk '$4>0 {print "restart counter:", $1, $4}'
 cd "$GYM_DIR" || fail GYM_DIR "$GYM_DIR"

@@ -6,7 +6,7 @@
 # uv under ~/.local/bin, kind and ko under ~/go/bin. Versions from the environment. Idempotent.
 #   hack/host/install-tools.sh
 set -u
-GO_VERSION="${GO_VERSION:-1.27.2}"; KUBECTL_VERSION="${KUBECTL_VERSION:-v1.37.1}"; KIND_VERSION="${KIND_VERSION:-v0.33.0}"; KO_VERSION="${KO_VERSION:-v0.19.1}"
+GO_VERSION="${GO_VERSION:-1.27.4}"; KUBECTL_VERSION="${KUBECTL_VERSION:-v1.37.1}"; KIND_VERSION="${KIND_VERSION:-v0.33.0}"; KO_VERSION="${KO_VERSION:-v0.19.1}"
 ARCH=$(uname -m | sed 's/aarch64/arm64/;s/x86_64/amd64/')
 export PATH="$HOME/.local/bin:$HOME/tools/go/bin:$HOME/go/bin:$PATH"
 mkdir -p "$HOME/tools" "$HOME/.local/bin" "$HOME/logs"
