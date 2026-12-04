@@ -1061,22 +1061,25 @@ def test_router_credentials_are_shared_through_a_file(monkeypatch: pytest.Monkey
     provider = substrate_provider.SubstrateProvider(connection={"atespace": "a", "template_namespace": "a"})
     provider._kube_client = lambda: None  # type: ignore[method-assign]
 
-    path = provider._router_credentials()
+    path = provider._router_credentials(b"ca 1")
     assert mints == 1 and path.read_bytes().startswith(b"-----BEGIN PRIVATE KEY-----")
     assert oct(path.stat().st_mode & 0o777) == "0o600"
     # a second provider (another process in practice) reuses the file
     assert (
         substrate_provider.SubstrateProvider(
             connection={"atespace": "a", "template_namespace": "a"}
-        )._router_credentials()
+        )._router_credentials(b"ca 1")
         == path
     )
     assert mints == 1
+    # a cluster with another CA gets its own file
+    assert provider._router_credentials(b"ca 2") != path
+    assert mints == 2
     # a stale file is minted again
     path.write_bytes(fake_request(None, "ns", "sa")[0] + b"")
     assert not substrate_provider._cert_pem_usable(path.read_bytes())
-    provider._router_credentials()
-    assert mints == 3
+    provider._router_credentials(b"ca 1")
+    assert mints == 4
 
 
 @pytest.mark.parametrize("outcome", ["Issued", "Denied"])

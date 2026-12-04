@@ -47,7 +47,9 @@ _TOKEN_TTL_S = 3600
 # process, so the certificate is kept in a file (ROUTER_CERT_DIR, default
 # ~/.cache/gym-substrate, mode 0600) that every process on the host shares
 # under a lock, and requested again once half its life has passed; 768
-# processes minting at once left the signer over 120 s behind.
+# processes minting at once left the signer over 120 s behind. The file name
+# carries a hash of the cluster CA: a new cluster on the same host has new
+# signers, and its router rejects a certificate of the old one.
 _PODIDENTITY_SIGNER = "podidentity.podcert.ate.dev/identity"
 _ROUTER_CERT_LIFETIME_S = 24 * 3600
 _ROUTER_CERT_ISSUE_TIMEOUT_S = 120.0
@@ -628,13 +630,13 @@ class SubstrateProvider:
     def _channel_credentials(self) -> grpc.ChannelCredentials:
         return grpc.ssl_channel_credentials(root_certificates=self._ca_bundle())
 
-    def _router_credentials(self) -> Path:
+    def _router_credentials(self, ca_bundle: bytes) -> Path:
         """The host's shared client certificate file (key and chain PEM), minted when missing or past half life."""
         namespace = self._connection.service_account_namespace
         service_account = self._connection.ingress_service_account
         d = _router_cert_dir()
         d.mkdir(parents=True, exist_ok=True, mode=0o700)
-        path = d / f"router-{namespace}-{service_account}.pem"
+        path = d / f"router-{namespace}-{service_account}-{hashlib.sha256(ca_bundle).hexdigest()[:12]}.pem"
         with _router_certs_lock, open(d / f".{path.name}.lock", "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             try:
@@ -652,9 +654,10 @@ class SubstrateProvider:
         """mTLS to the router: the host's client certificate, the cluster CA, the router's name."""
         context = _ServerNameContext(ssl.PROTOCOL_TLS_CLIENT)
         context.server_name = self._connection.router_server_name
-        context.load_verify_locations(cadata=self._ca_bundle().decode())
+        ca_bundle = self._ca_bundle()
+        context.load_verify_locations(cadata=ca_bundle.decode())
         context.set_alpn_protocols(["http/1.1"])
-        context.load_cert_chain(str(self._router_credentials()))
+        context.load_cert_chain(str(self._router_credentials(ca_bundle)))
         return context
 
     async def _control(self, rpc: str, request: Any) -> Any:
