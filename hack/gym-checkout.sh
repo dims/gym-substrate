@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 #
-# A Gym checkout with the pull requests the provider needs, the plugin added to its project,
+# A Gym checkout with the pull requests the provider needs, the plugin installed in its venv,
 # and the provider configs for this cluster.
 #   hack/gym-checkout.sh
 # Environment: WORK, GYM_DIR (default WORK/gym), GYM_REF (default upstream/main), GYM_BRANCHES
@@ -43,12 +43,12 @@ done
 echo "gym head: $(git log -1 --format=%h), $(git log --oneline "$GYM_REF"..HEAD | wc -l | tr -d ' ') commits over the base"
 
 step "venv and plugin from $GYM_SUBSTRATE_SOURCE"
-if [ -d "$GYM_SUBSTRATE_SOURCE" ]; then
-  uv add -q "$(cd "$GYM_SUBSTRATE_SOURCE" && pwd)" > "$LOG_DIR/uv-add.log" 2>&1 || { tail -10 "$LOG_DIR/uv-add.log"; fail UV_ADD; }
-else
-  uv add -q "gym-substrate @ $GYM_SUBSTRATE_SOURCE" > "$LOG_DIR/uv-add.log" 2>&1 || { tail -10 "$LOG_DIR/uv-add.log"; fail UV_ADD; }
-fi
 uv sync -q --extra dev --extra sandbox --extra ray > "$LOG_DIR/uv-sync.log" 2>&1 || { tail -10 "$LOG_DIR/uv-sync.log"; fail UV_SYNC; }
+# The plugin goes into the venv and stays out of Gym's pyproject.toml: Gym builds each server
+# from that server's lock with uv sync --locked, and a new requirement of nemo-gym makes the
+# locks stale.
+if [ -d "$GYM_SUBSTRATE_SOURCE" ]; then PLUGIN=$(cd "$GYM_SUBSTRATE_SOURCE" && pwd); else PLUGIN="gym-substrate @ $GYM_SUBSTRATE_SOURCE"; fi
+uv pip install -q --python .venv/bin/python "$PLUGIN" > "$LOG_DIR/uv-pip-install.log" 2>&1 || { tail -10 "$LOG_DIR/uv-pip-install.log"; fail UV_PIP_INSTALL; }
 (cd /tmp && "$GYM_DIR/.venv/bin/python" -c "import importlib.metadata as m, nemo_gym; from nemo_gym.sandbox.providers.registry import get_provider_class; print('provider resolves:', get_provider_class('substrate').__module__, 'gym-substrate', m.version('gym-substrate'), 'nemo_gym from', nemo_gym.__file__)") || fail PLUGIN_RESOLVE
 
 step "env.yaml and provider configs"
@@ -58,10 +58,4 @@ SRC_CFG=$(.venv/bin/python -c "import gym_substrate, pathlib; print(pathlib.Path
 sed -E -e "s#ateapi_addr: .*#ateapi_addr: $NODE_IP:30443#" -e "s#atenet_addr: .*#atenet_addr: $NODE_IP:30080#" "$SRC_CFG" > "$RUN_DIR/substrate.yaml"
 sed -E 's/suspend_policy: .*/suspend_policy: never/' "$RUN_DIR/substrate.yaml" > "$RUN_DIR/substrate-never.yaml"
 echo "configs: $(grep -E 'ateapi_addr|atenet_addr|suspend_policy' "$RUN_DIR/substrate.yaml" | tr -s ' ' | tr '\n' ';')"
-# The agent server builds its own venv from its requirements.txt, where litellm floats:
-# 1.106.0 (2026-10-18) imports CacheableResult from mcp 2 and nemo-gym pins mcp<2. Pin it in
-# this checkout (a local edit, like the plugin in pyproject.toml); the head venv follows the lock.
-REQ=responses_api_agents/mini_swe_agent_2/requirements.txt
-grep -q '^litellm' "$REQ" || echo 'litellm<1.106' >> "$REQ"
-echo "agent server pins: $(grep -E '^(litellm|mini-swe-agent|swebench)' "$REQ" | tr '\n' ' ')"
 step "gym-checkout done"
