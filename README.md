@@ -16,11 +16,11 @@ The pieces that connect [NeMo Gym](https://github.com/NVIDIA-NeMo/Gym) sandboxes
 In a Gym checkout (Python 3.13.14 or later, as Gym requires):
 
 ```bash
-uv add "gym-substrate @ git+https://github.com/dims/gym-substrate"
 uv sync --extra dev --extra sandbox
+uv pip install "gym-substrate @ git+https://github.com/dims/gym-substrate"
 ```
 
-`uv add` records the package in the checkout's `pyproject.toml` and `uv.lock`, so a later `uv sync` keeps it; `uv pip install git+https://github.com/dims/gym-substrate` into the venv works for a one-off, until the next sync.
+Install into the venv and do not add the package to Gym's `pyproject.toml`: Gym builds each server from that server's own lock with `uv sync --locked`, and a new requirement in the checkout makes those locks stale. A later `uv sync` removes the package, so install it again after one.
 
 Gym selects the provider through the agent's `sandbox_provider` key, which names a block like the `sandbox:` block of `gym_substrate/configs/substrate.yaml`; its one provider key, `substrate`, is resolved through the entry point. Copy that file and set the addresses (see `docs/provider.md`).
 

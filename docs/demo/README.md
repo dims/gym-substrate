@@ -46,7 +46,7 @@ agent image localhost:5001/sandbox-agent@sha256:33a4... (linux amd64)
 all templates have a golden (1)
 == 19:24:11Z gym-checkout
 gym head: 752e55c28, 10 commits over the base        Gym main plus the four pull requests
-provider resolves: gym_substrate.provider ...        the plugin, installed with uv add
+provider resolves: gym_substrate.provider ...        the plugin, installed with uv pip install
 == 19:24:43Z gate
 RESULT PASS                                           the live smoke (step 3)
 gate-... policy=suspend_policy: pause_after_exec n=1 wall=303s eval_exit=0 leaked_actors=0

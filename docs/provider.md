@@ -41,7 +41,7 @@ image, which runs untouched, and sets it as the container command.
 - [NVIDIA-NeMo/Gym#4483](https://github.com/NVIDIA-NeMo/Gym/pull/4483): `openai_utils` drops litellm's `provider_specific_fields` from replayed chat history. Without it every `mini_swe_agent_2` rollout fails with a 422 on its second turn.
 - [#4472](https://github.com/NVIDIA-NeMo/Gym/pull/4472): `mini_swe_agent_2` ends a rollout when its sandbox is gone or an exec does not run (return code 125 with an `error_type`). Without it the rollout steps on against a dead sandbox and scores 0 with no error.
 - [#4471](https://github.com/NVIDIA-NeMo/Gym/pull/4471): the per-instance sandbox config is replaced atomically. Concurrent rollouts tore it.
-- [#4551](https://github.com/NVIDIA-NeMo/Gym/pull/4551): a distribution that publishes a `nemo_gym.sandbox_providers` entry point is installed into every server venv through `head_server_deps`. Without it, install the plugin into the agent server's venv by hand (see Run).
+- [#4551](https://github.com/NVIDIA-NeMo/Gym/pull/4551): a distribution that publishes a `nemo_gym.sandbox_providers` entry point is installed into every server venv through `head_server_deps`.
 
 **Substrate.** Any install of `main` at or past b5b348183 (2026-10-18) runs the provider: it parks an actor with `SuspendActor` in the asynchronous mode (the snapshot stays on the node and uploads in the background), which Substrate added in #2805 and made the only form when #2813 removed `PauseActor`. Runs with more sandboxes than slots used these pull requests as well:
 
@@ -107,7 +107,7 @@ A slot is one actor of the template's size, so a worker of cpu 8 / 32 GiB holds 
 actors of cpu 1 / 4 GiB. SWE-bench test suites peak at 2 to 4 GiB.
 `manifests/gym-workerpool.yaml` is such a pool in the demo's namespace, so deploy the demo
 first (`go run ./cmd/ate-setup --kind deploy demo sandbox` on kind); its pool shows the
-install's `ateom-gvisor` image, which fills the placeholder:
+install's `ateworker-gvisor` image, which fills the placeholder:
 
 ```bash
 WI=$(kubectl get workerpool -n ate-demo-sandbox sandbox-workerpool -o jsonpath='{.spec.workerImage}')
@@ -220,32 +220,24 @@ template name is derived from it. It ends with `RESULT PASS`.
 
 ### Run
 
-Gym needs Python 3.13.14 or later, and so does this package. In a Gym checkout, add the
-package to the project and build the environment:
+Gym needs Python 3.13.14 or later, and so does this package. In a Gym checkout, build the
+environment, then install the package into it:
 
 ```bash
-uv add "gym-substrate @ git+https://github.com/dims/gym-substrate"
 uv sync --extra dev --extra sandbox --extra ray
+uv pip install "gym-substrate @ git+https://github.com/dims/gym-substrate"
 ```
 
-`uv add` records the package in the checkout's `pyproject.toml` and `uv.lock` (two local
-edits to keep out of a Gym commit) and resolves the client libraries Gym does not carry,
-such as `kubernetes`, inside Gym's lock, so later syncs keep everything. For a one-off,
-`uv pip install git+https://github.com/dims/gym-substrate` into the synced venv works too:
-the next plain `uv sync` removes it, and it moves a few of Gym's pinned packages to newer
-versions. Neither touches Gym's own `nemo-gym`, since this package does not depend on it.
+Do not add the package to Gym's `pyproject.toml` (`uv add`). Gym builds each server from
+that server's own `pyproject.toml` and `uv.lock` with `uv sync --locked`, and a new
+requirement in the checkout makes those locks stale, so `gym env start` fails. The install
+adds the package and the client libraries Gym does not carry, such as `kubernetes`. The
+next plain `uv sync` removes them, so install again after one.
 
-A server that builds its own venv from a `requirements.txt` in its directory, as
-`mini_swe_agent_2` does, resolves the provider inside that venv. With
+A server resolves the provider inside its own venv. With
 [NVIDIA-NeMo/Gym#4551](https://github.com/NVIDIA-NeMo/Gym/pull/4551) every distribution
 that publishes a `nemo_gym.sandbox_providers` entry point is installed there through
-`head_server_deps`. Without it, add `gym-substrate @ git+https://github.com/dims/gym-substrate`
-to that file, or install it there once the first `gym env start` has built the venv
-(about a minute); Gym keeps the venv and only adds to it:
-
-```bash
-uv pip install --python responses_api_agents/mini_swe_agent_2/.venv/bin/python git+https://github.com/dims/gym-substrate
-```
+`head_server_deps`, from the source the head venv got it from.
 
 Gym selects the provider through the agent's `sandbox_provider` key: `mini_swe_agent_2`
 names `sandbox`, and the `sandbox:` block of `gym_substrate/configs/substrate.yaml` holds
@@ -372,10 +364,7 @@ unset, a missing arm64 task image is built from the pinned commit of
 archives are reused; an explicitly supplied directory disables the build fallback.
 Only tasks with a `Dockerfile.arm64` in that commit can be built this way;
 `POST_KIND_HOOK`, a script run once the cluster exists, for a host whose firewall drops
-forwarded traffic until the kind bridge is allowed. `hack/gym-checkout.sh` also pins
-`litellm<1.106` in the agent server's `requirements.txt` of the checkout (1.106.0 needs mcp 2,
-which nemo-gym excludes; the server builds its own venv from that file and the head venv
-follows Gym's lock). Delete the server's `.venv` after changing a pin.
+forwarded traffic until the kind bridge is allowed.
 
 Measured on 32-vCPU hosts: about 20 min cold on an amd64 host that had only the tools
 installed (kind 24 s, the Substrate install 4 min, templates 1 min, Gym checkout and venv
@@ -428,11 +417,11 @@ interpolation in the config block: the per-instance config is written to disk, s
 token placed there would be written in plaintext, and it would not reach a remote worker
 anyway.
 
-The data path is different. The router's ingress port is unauthenticated today and the
-in-actor server runs whatever it is sent, as root. Anyone who can reach the router
-Service and knows `<atespace>/<actor>` can run commands in that sandbox. Keep the router
-unexposed (a port-forward, or a NetworkPolicy that admits only the Gym servers) until
-Substrate's ingress authentication lands.
+The data path is different. The router's ingress takes mTLS and lets in the SPIFFE IDs
+in its `--ingress-allowed-spiffe-ids`; a listed client may reach any actor, and the
+in-actor server runs whatever it is sent, as root. Anyone who holds a listed identity and
+knows `<atespace>/<actor>` can run commands in that sandbox. Keep the list short and the
+router unexposed (a port-forward, or a NetworkPolicy that admits only the Gym servers).
 
 ## Configuration
 
@@ -547,8 +536,8 @@ from runs at one to four times the slots:
   N = S `never` wins outright. Pause exists for N > S.
 - **Create waits too.** A new actor's first readiness probe is a resume that may park for
   the whole budget per attempt. Time queued for a slot is charged to
-  `create.ready_queue_timeout_s`, not `ready_timeout_s`; an empty 504 from the router (its
-  fail-fast when a resume flight outruns its deadline) counts as queued. A failed create
+  `create.ready_queue_timeout_s`, not `ready_timeout_s`; the router's 503 `is still
+  resuming, retry` (it stopped waiting for a resume that goes on) counts as queued. A failed create
   is deleted in the background for up to 15 min, because the parked probe's resume flight
   still holds the actor's lease.
 - **Synchronized bursts hit the ext_proc breaker.** Sandboxes stepping in lockstep get an
