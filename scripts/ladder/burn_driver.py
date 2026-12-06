@@ -13,7 +13,8 @@ latency, return codes, actor states, a per-phase latency table and one summary l
 Env: IMAGE (template image, default localhost:5001/burn:3.12-slim), ATENET_ADDR
 (router, default localhost:8000), READY_TIMEOUT_S (1200), EXEC_CONCURRENCY (4096),
 STAGGER_S (delay between create starts, 0.05), STATE_EVERY (GetActor every k
-steps, 5), PROBE_TIMEOUT_S (660), START_BARRIER (0; 1 = burn only after all N are created), OUT (tsv of every row,
+steps, 5), PROBE_TIMEOUT_S (660), GRPC_TIMEOUT_S (deadline of each control call; default the provider's),
+START_BARRIER (0; 1 = burn only after all N are created), OUT (tsv of every row,
 default RUN_DIR/burn-<policy>-<N>.tsv), RUN_DIR (default ~/gym-substrate-run/run), ATESPACE (nemo-gym).
 """
 
@@ -143,6 +144,8 @@ async def main() -> int:
         "ateapi_addr": os.environ.get("ATEAPI_ADDR", "localhost:8080"),
         "atenet_addr": os.environ.get("ATENET_ADDR", "localhost:8000"),
     }
+    if "GRPC_TIMEOUT_S" in os.environ:
+        connection["grpc_timeout_s"] = float(os.environ["GRPC_TIMEOUT_S"])
     provider = SubstrateProvider(
         connection=connection,
         create={"suspend_policy": POLICY, "ready_timeout_s": float(os.environ.get("READY_TIMEOUT_S", "1200"))},
