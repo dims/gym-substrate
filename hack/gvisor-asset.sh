@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Upload a gVisor release tarball into the install's object store and point the gvisor-default
-# SandboxConfig's default version at it for one architecture. Needed on a 64 KiB-page kernel,
-# where the released assets fail at runsc start. Create templates after this: a template
-# created before the swap never gets a golden snapshot.
+# SandboxConfig's default version at it for one architecture. Use it to run a gVisor build
+# other than the install's. Create templates after this: a template created before the swap
+# never gets a golden snapshot.
 #   hack/gvisor-asset.sh ASSET_DIR [ARCH]
 # ASSET_DIR holds gvisor.tar.zstd and gvisor.tar.zstd.sha256.
 set -uo pipefail

@@ -162,12 +162,14 @@ kind), or the node flaps NotReady and the taint manager evicts its workers.
 
 **arm64 and 64 KiB pages.** gVisor does not emulate, so an image must match the node
 architecture or the actor fails at `runsc start`; map image names with
-`sandbox_spec.image_rewrites` (see Run). On a 64 KiB-page kernel the released gVisor
-assets fail at `runsc start` too: build `runsc` from a gVisor master that has the
-64 KiB restore guards removed (b27af97d3b, 2026-10-09) with `--define=pagesize=64k`,
-upload the tarball to the install's object store, and point the `gvisor-default`
-SandboxConfig's arm64 asset at it before creating any template; a template created
-before the swap never gets a golden snapshot.
+`sandbox_spec.image_rewrites` (see Run). gVisor builds from 2026-11-13 on have one arm64
+binary for 4 KiB and 64 KiB pages, so a 64 KiB-page kernel needs no special build when the
+default version of the install's `gvisor-default` SandboxConfig is that new. Older
+releases are 4 KiB builds and fail at `runsc start` on such a kernel. To run another
+gVisor build, set `GVISOR_ASSET_DIR`: `hack/gvisor-asset.sh` uploads the tarball to the
+install's object store and points the `gvisor-default` SandboxConfig's asset at it. Do
+that before creating any template; a template created before the swap never gets a golden
+snapshot.
 
 ### Templates
 
@@ -357,8 +359,8 @@ counter-microvm demo for the class's worker image, and gives each worker a memor
 equal to its limit; an actor's guest gets its memory limit minus 128 MiB, so `ACTOR_MEMORY`
 below 256Mi is rejected); `MICROVM_ASSET_DIR`, an asset set `ate-setup` assembled earlier
 (`bin/microvm-assets/<arch>/` with its `.asset-versions` stamp) for a host without egress to
-GitHub (downloaded when unset); `GVISOR_ASSET_DIR`, required on a 64 KiB-page kernel with the gvisor class (a
-`gvisor.tar.zstd` built with `--define=pagesize=64k` and its `.sha256`, uploaded by
+GitHub (downloaded when unset); `GVISOR_ASSET_DIR`, a gVisor build to use in place of the
+install's with the gvisor class (a `gvisor.tar.zstd` and its `.sha256`, uploaded by
 `hack/gvisor-asset.sh`); `IMAGE_TARBALLS`, a directory of zstd-compressed `docker save`
 tarballs for an image that is not public, such as the arm64 sklearn image. When
 unset, a missing arm64 task image is built from the pinned commit of
@@ -372,7 +374,7 @@ forwarded traffic until the kind bridge is allowed.
 Measured on 32-vCPU hosts: about 20 min cold on an amd64 host that had only the tools
 installed (kind 24 s, the Substrate install 4 min, templates 1 min, Gym checkout and venv
 1 min, the servers' first start and the warm-up rollout 6 min, the measured rollout 5 min),
-and 21 min on an arm64 host with the 64 KiB asset and warm caches, where the rollout itself
+and 21 min on an arm64 host with a 64 KiB gVisor build and warm caches, where the rollout itself
 takes 8 min. With warm caches the Substrate install takes about 90 s. On a 4-vCPU GitHub runner
 the whole pass takes 29 min (`from-zero.yml`), the Substrate install 7 min of it.
 

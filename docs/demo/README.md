@@ -15,8 +15,7 @@ rollouts standing in for the model. Nothing needs a GPU or an API key.
 
 - A Linux host of about 32 vCPUs and 64 GiB with docker (with buildx), kind, kubectl,
   go, ko, uv and zstd. `hack/host-check.sh` tells you what is missing and changes
-  nothing. On a 64 KiB-page kernel you also need a gVisor build for it (see
-  `docs/provider.md`, Cluster).
+  nothing.
 - 45 minutes: 20 for the bring-up, the rest for the rollouts.
 
 ## 1. Bring everything up with one command
@@ -34,7 +33,7 @@ What goes by, with the lines to look for:
 == 19:20:10Z kind-up
 substrate at c427a6ae ...                     Substrate upstream main on a one-node kind cluster
 ate-system pods: 9 running, 1 completed
-page size 4096: stock gVisor asset            (64 KiB hosts: gvisor-default v3 arm64 sha 359a77f1 s3://...)
+page size 4096: stock gVisor asset, SandboxConfig gvisor-default version v3
 router args: ... --route-timeout=30m30s --parked-request-budget=10m --extproc-max-requests=8192
 node ip 172.18.0.2; api np https 415, router np http 404
 gym workers active: 3 of 3 (cpu 6 / 12Gi each)
