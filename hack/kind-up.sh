@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Substrate on a kind cluster, ready for the Gym provider: the install, the sandbox class
-# (the 64 KiB gVisor asset when the host needs it, or the micro-VM assets and SandboxConfig),
+# (the gVisor asset of GVISOR_ASSET_DIR when set, or the micro-VM assets and SandboxConfig),
 # the router settings, NodePorts, the demo pools and the gym WorkerPools. Steps that are
 # already done are skipped.
 #   hack/kind-up.sh
 # Environment: WORK, SUBSTRATE_DIR (default WORK/substrate), SUBSTRATE_REPO (the clone source,
 # default the upstream repository; a fork for a branch under test) and SUBSTRATE_REF (default
 # upstream/main; the remote is named upstream whatever SUBSTRATE_REPO is), RUNTIME (gvisor or
-# microvm), GVISOR_ASSET_DIR (required on a 64 KiB-page kernel with gvisor), MICROVM_ASSET_DIR (an
+# microvm), GVISOR_ASSET_DIR (a gVisor asset to use in place of the install's), MICROVM_ASSET_DIR (an
 # asset set ate-setup assembled earlier, bin/microvm-assets/<arch>/ with its .asset-versions
 # stamp, for a host without egress to GitHub; downloaded when unset), POST_KIND_HOOK (a script
 # run once the cluster exists, for a host firewall), POOL_REPLICAS / POOL_CPU / POOL_MEMORY
@@ -93,12 +93,11 @@ if [ "$RUNTIME" = microvm ]; then
   # deploy ate-system --sandbox-classes=microvm staged the assets and applied the SandboxConfig.
   kubectl get sandboxconfig microvm >/dev/null 2>&1 || fail MICROVM_SANDBOXCONFIG "no SandboxConfig microvm after the install; see $LOG_DIR/install.log"
   echo "microvm SandboxConfig version $(kubectl get sandboxconfig microvm -o jsonpath='{.spec.defaultVersion}'), $(arch) assets; kvm nodes: $(kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}={.status.capacity.ate\.dev/kvm} {end}')"
-elif [ "$(getconf PAGESIZE)" = 65536 ]; then
-  [ -n "${GVISOR_ASSET_DIR:-}" ] || fail GVISOR_ASSET "64 KiB pages: set GVISOR_ASSET_DIR to a runsc build made with --define=pagesize=64k (gvisor.tar.zstd and its .sha256)"
+elif [ -n "${GVISOR_ASSET_DIR:-}" ]; then
   bash "$REPO/hack/gvisor-asset.sh" "$GVISOR_ASSET_DIR" > "$LOG_DIR/gvisor-asset.log" 2>&1 || { tail -10 "$LOG_DIR/gvisor-asset.log"; fail GVISOR_ASSET; }
   tail -1 "$LOG_DIR/gvisor-asset.log"
 else
-  echo "page size $(getconf PAGESIZE): stock gVisor asset"
+  echo "page size $(getconf PAGESIZE): stock gVisor asset, SandboxConfig gvisor-default version $(kubectl get sandboxconfig gvisor-default -o jsonpath='{.spec.defaultVersion}')"
 fi
 
 step "router"
