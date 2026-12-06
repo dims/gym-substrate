@@ -197,7 +197,7 @@ async def main() -> int:
     print(
         f"policy={POLICY} sandboxes={N} steps={STEPS} gap={GAP_S:g}s burn={BURN_S:g}s alloc={ALLOC_GIB:g}GiB "
         f"wall={wall:.1f}s created={sum(1 for r in rows if r[1] == 'create')} closed={sum(1 for r in rows if r[1] == 'close')} "
-        f"errors={len(errors)} step_failed={len(failed)} rc_failed={sum(1 for r in failed if r[3] != 0)} "
+        f"errors={len(errors)} step_failed={len(failed)} rc_failed={sum(1 for r in failed if r[3] != 0)} delete_retries={provider.delete_retries} "
         f"holder_lost={sum(1 for r in rows if r[1].startswith('exec') and r[5] == 'lost')} holder={dict(holder)} states_after_last_step={dict(last)} rows={OUT}"
     )
     ok = not errors and not failed

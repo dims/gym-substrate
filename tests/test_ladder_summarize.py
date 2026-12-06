@@ -34,7 +34,21 @@ def test_one_row_per_arm_in_start_order() -> None:
     rows = _summarize().summarize(FIXTURE)
     assert [r[0] for r in rows] == ["s2-16-never", "s1b-64-never"]
     # Gym arm: the runner's wall and per-task latencies; the host sampler started later, so no peak.
-    assert rows[0] == ["s2-16-never", "16 rollouts", "PASS", "78 s", "", "1.1 min", "1.2 min", "0", "0", "", "", ""]
+    assert rows[0] == [
+        "s2-16-never",
+        "16 rollouts",
+        "PASS",
+        "78 s",
+        "",
+        "1.1 min",
+        "1.2 min",
+        "0",
+        "0",
+        "",
+        "",
+        "",
+        "",
+    ]
     # Burn arm: 2 shards x 2 sandboxes x 15 steps; first step = median exec0 of the four sandboxes.
     assert rows[1] == [
         "s1b-64-never",
@@ -48,6 +62,7 @@ def test_one_row_per_arm_in_start_order() -> None:
         "0",
         "53 G",
         "0",
+        "",
         "",
     ]
 
@@ -71,6 +86,17 @@ def test_failures_count_and_fail_the_arm(tmp_path: pathlib.Path) -> None:
     assert burn[7:9] == ["1", "2"]  # one rc != 0 exec; one crashed actor plus one STEP-FAILED row
     assert burn[10] == "1"  # restarts 1 -> 2 during the arm
     assert rows["s2-16-pause"][2] == "TIMEBOX"
+
+
+def test_delete_retries_sum_over_the_shards(tmp_path: pathlib.Path) -> None:
+    shutil.copytree(FIXTURE, tmp_path / "ladder")
+    events = tmp_path / "ladder" / "events.log"
+    events.write_text(
+        events.read_text().replace("rc_failed=0 holder_lost", "rc_failed=0 delete_retries=3 holder_lost")
+    )
+    rows = {r[0]: r for r in _summarize().summarize(tmp_path / "ladder")}
+    assert rows["s1b-64-never"][2] == "PASS" and rows["s1b-64-never"][12] == "6"  # two shards of 3
+    assert rows["s2-16-never"][12] == ""  # a Gym arm has no count
 
 
 def test_cli_prints_a_table(capsys) -> None:

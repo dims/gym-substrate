@@ -127,8 +127,10 @@ _FAILED_CREATE_CLEANUP_RETRY_S = 15.0
 _FAILED_CREATE_CLEANUP_BUDGET_S = 900.0
 # How long a park may stay mid-transition before the provider stops waiting.
 _PARK_SETTLE_BUDGET_S = 30.0
-# How many grpc_timeout_s a delete that outran its deadline may take to finish.
-_DELETE_SETTLE_FACTOR = 5
+# ateapi ends a delete with its caller: when DeleteActor outruns its deadline
+# the actor stays DELETING on its worker until the next DeleteActor. This is
+# how many times close sends it.
+_DELETE_ATTEMPTS = 5
 
 _STATUS_MAP = {
     ateapi_pb2.ActorState.ACTOR_STATE_RUNNING: SandboxStatus.RUNNING,
@@ -525,6 +527,8 @@ class SubstrateProvider:
         self._http_client: httpx.AsyncClient | None = None
         self._token: str | None = self._connection.token
         self._token_deadline: float | None = None
+        # DeleteActor calls that close sent again after a deadline overrun.
+        self.delete_retries = 0
 
     # ---- I/O chokepoints ---- #
 
@@ -1256,36 +1260,29 @@ class SubstrateProvider:
 
             # A delete terminates a running or mid-transition actor outright;
             # nothing about a finished sandbox is worth a final snapshot.
-            try:
-                await self._control("DeleteActor", ateapi_pb2.DeleteActorRequest(actor=actor.object_ref))
-            except grpc.aio.AioRpcError as e:
-                if e.code() == grpc.StatusCode.NOT_FOUND:
+            request = ateapi_pb2.DeleteActorRequest(actor=actor.object_ref)
+            for attempt in range(1, _DELETE_ATTEMPTS + 1):
+                try:
+                    await self._control("DeleteActor", request)
                     return
-                if e.code() != grpc.StatusCode.DEADLINE_EXCEEDED:
-                    raise RuntimeError(f"deleting actor {actor.name!r} failed: {e.details()}") from e
-                # The terminate queued behind others on a loaded node and
-                # outran the client deadline; ateapi keeps working on it, so
-                # wait for the actor to be gone instead of failing the close.
-                await self._wait_until_gone(actor)
-
-    async def _wait_until_gone(self, actor: _SubstrateActor) -> None:
-        # A fresh pool's first mass delete kept a tenth of 1536 actors DELETING
-        # for over four minutes; they all went within the arm.
-        loop = asyncio.get_running_loop()
-        deadline = loop.time() + _DELETE_SETTLE_FACTOR * self._connection.grpc_timeout_s
-        while True:
-            try:
-                reply = await self._control("GetActor", ateapi_pb2.GetActorRequest(actor=actor.object_ref))
-            except grpc.aio.AioRpcError as e:
-                if e.code() == grpc.StatusCode.NOT_FOUND:
-                    return
-                raise RuntimeError(f"deleting actor {actor.name!r} failed: {e.details()}") from e
-            if loop.time() >= deadline:
-                raise RuntimeError(
-                    f"actor {actor.name!r} is still {ateapi_pb2.ActorState.Name(reply.status.state)} "
-                    f"{_DELETE_SETTLE_FACTOR * self._connection.grpc_timeout_s:g}s after its delete outran the deadline"
-                )
-            await asyncio.sleep(2.0)
+                except grpc.aio.AioRpcError as e:
+                    if e.code() == grpc.StatusCode.NOT_FOUND:
+                        return
+                    if e.code() != grpc.StatusCode.DEADLINE_EXCEEDED:
+                        raise RuntimeError(f"deleting actor {actor.name!r} failed: {e.details()}") from e
+                    if attempt == _DELETE_ATTEMPTS:
+                        raise RuntimeError(
+                            f"deleting actor {actor.name!r} outran its {self._connection.grpc_timeout_s:g}s "
+                            f"deadline {_DELETE_ATTEMPTS} times"
+                        ) from e
+                    self.delete_retries += 1
+                    LOGGER.warning(
+                        "substrate: DeleteActor on %s outran its %gs deadline; sending it again (%d of %d)",
+                        actor.name,
+                        self._connection.grpc_timeout_s,
+                        attempt + 1,
+                        _DELETE_ATTEMPTS,
+                    )
 
     async def aclose(self) -> None:
         # A park still in flight must finish before its channel goes away, or

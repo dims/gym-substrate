@@ -9,8 +9,9 @@ DIR is the run dir of ladder.sh or its ladder/ output dir. The inputs are read f
 and its parent: events.log (or the ladder-chain-*.log files there or in the logs dir next
 to the run dir; a later file wins for an arm that appears twice), the burn rows <arm>-<shard>.tsv of burn_driver.py,
 <arm>-snaps.txt, <arm>-samples.txt and host-samples.txt. Columns: arm, N, result, wall,
-first step, step or rollout median, p99, errors, crashes, host memory peak and the
-control-plane restarts during the arm. A cell stays empty when its input is missing.
+first step, step or rollout median, p99, errors, crashes, host memory peak, the
+control-plane restarts during the arm, the error kinds and, for a burn arm, the DeleteActor
+calls that the provider sent again. A cell stays empty when its input is missing.
 Standard library only.
 """
 
@@ -47,6 +48,7 @@ COLUMNS = [
     "host mem peak",
     "restarts",
     "error kinds",
+    "delete retries",
 ]
 # The cause of an errored rollout or failed step, from the text the provider or Gym left.
 ERROR_KINDS = [
@@ -207,6 +209,7 @@ def burn_row(arm: str, ev: dict, rows: list[list[str]], d: Path, samples) -> lis
         result = "PASS" if ok else "FAIL"
     start, end = ev.get("start"), ev.get("end")
     wall = f"{(end - start).total_seconds():.0f} s" if start and end else ""
+    retries = [int(s["delete_retries"]) for s in ev.get("shards", []) if "delete_retries" in s]
     return [
         arm,
         f"{created} x {steps} steps" if rows else "",
@@ -220,6 +223,7 @@ def burn_row(arm: str, ev: dict, rows: list[list[str]], d: Path, samples) -> lis
         host_peak(samples, start, end),
         restarts(snaps),
         error_kinds(d, arm),
+        str(sum(retries)) if retries else "",
     ]
 
 
@@ -251,6 +255,7 @@ def gym_row(arm: str, ev: dict, d: Path, samples) -> list[str]:
         host_peak(samples, start, end),
         restarts(snaps),
         error_kinds(d, arm),
+        "",
     ]
 
 
