@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Substrate on a kind cluster, ready for the Gym provider: the install, the sandbox class
+# Substrate on a kind cluster, ready for the Gym provider: the kubelet's container log size,
+# the install, the sandbox class
 # (the gVisor asset of GVISOR_ASSET_DIR when set, or the micro-VM assets and SandboxConfig),
 # the router settings, NodePorts, the demo pools and the gym WorkerPools. Steps that are
 # already done are skipped.
@@ -47,6 +48,17 @@ if [ -n "${POST_KIND_HOOK:-}" ]; then
 fi
 docker exec kind-control-plane crictl pull registry.k8s.io/pause:3.10 >/dev/null 2>&1 || fail NODE_EGRESS "the kind node cannot pull from registry.k8s.io; let the kind bridge forward (POST_KIND_HOOK)"
 echo "node egress ok"
+
+step "kubelet log size"
+# The kubelet rotates a container log at 10Mi and keeps five files. A ladder arm writes more than
+# that to ate-api-server, and the first lines of a fault rotate away before the records are copied.
+for node in $(kind get nodes); do
+  docker exec "$node" grep -q '^containerLogMaxSize:' /var/lib/kubelet/config.yaml && continue
+  docker exec "$node" sh -c 'echo "containerLogMaxSize: 256Mi" >> /var/lib/kubelet/config.yaml && systemctl restart kubelet' || fail KUBELET_LOG_SIZE "$node"
+done
+log_size_set() { for node in $(kind get nodes); do kubectl get --raw "/api/v1/nodes/$node/proxy/configz" 2>/dev/null | grep -q '"containerLogMaxSize":"256Mi"' || return 1; done; }
+wait_for 120 "the kubelet log size" log_size_set || fail KUBELET_LOG_SIZE
+echo "kubelet containerLogMaxSize 256Mi on $(kind get nodes | wc -l | tr -d ' ') nodes"
 
 step "ate-system"
 # The ingress router takes mTLS only; kubectl-ate and the provider present this identity.

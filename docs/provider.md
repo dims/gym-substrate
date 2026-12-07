@@ -327,7 +327,8 @@ gaps, straight against the provider.
 
 `hack/rerun-all.sh` takes a host that passes `hack/host-check.sh` (docker with buildx, kind,
 kubectl, go, ko, uv, zstd, psmisc, the inotify sysctls, container egress) to a passing gate
-in one pass: Substrate from upstream main on a kind cluster with the sandbox class, the router
+in one pass: Substrate from upstream main on a kind cluster with the kubelet's container log
+size at 256Mi, the sandbox class, the router
 settings, the NodePorts, the demo pools and the gym pools (`hack/kind-up.sh`); the task
 images in the kind registry (`hack/images.sh`); the templates with their golden snapshots
 (`hack/gym-templates.sh`); a Gym checkout with the pull requests and the plugin
