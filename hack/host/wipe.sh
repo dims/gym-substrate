@@ -9,7 +9,7 @@
 # What is ours: WORK (default ~/gym-substrate-run), the tools of hack/host/install-tools.sh, the
 # caches they and the provider made, EXTRA_DIRS (space separated, such as a bundle directory), and every home entry
 # that was not there when hack/host/baseline.sh --save ran. Entries of the baseline stay. ~/.ssh
-# stays too: remove it by hand as the last command once the final check has passed. Then
+# stays too: remove it by hand as the last command once hack/host/final-check.sh has passed. Then
 # hack/host/revert-root.sh. Never run wipe without reading plan first.
 set -u
 MODE=${1:-plan}; WORK="${WORK:-$HOME/gym-substrate-run}"; EXTRA_DIRS="${EXTRA_DIRS:-}"
@@ -49,4 +49,4 @@ if [ "$MODE" = wipe ]; then
   find /tmp -maxdepth 1 -user "$(id -un)" -newermt "$(cat "$B/when.txt")" -exec rm -rf {} + 2>/dev/null
   echo "home now: $(home_entries | tr '\n' ' ')"
 fi
-echo "$(date -u +%FT%TZ) wipe: $MODE done (then sudo hack/host/revert-root.sh, the final check, rm -rf ~/.ssh last)"
+echo "$(date -u +%FT%TZ) wipe: $MODE done (then sudo hack/host/revert-root.sh, hack/host/final-check.sh, rm -rf ~/.ssh last)"

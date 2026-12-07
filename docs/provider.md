@@ -392,7 +392,8 @@ and uv under the user's home; `sudo sshd-priority.sh` keeps sshd responsive unde
 `wipe.sh plan`, then `wipe.sh wipe` (our processes, the kind cluster, everything the baseline did
 not have), then `sudo revert-root.sh` (the files, the sysctls and the packages prep-root added, by
 name and never autoremove, docker's `docker0` link, and the mode of `/dev/kvm`, which Substrate's kind script widens on the
-host through the node's bind mount), and `~/.ssh` by hand last.
+host through the node's bind mount), then `final-check.sh` (reads only: the host against the
+baseline, last line `FINAL_CHECK_PASS`), and `~/.ssh` by hand last.
 
 ### Probes
 
