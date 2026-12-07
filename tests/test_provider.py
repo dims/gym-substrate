@@ -649,8 +649,18 @@ async def test_close_deletes_without_a_final_snapshot() -> None:
     assert "suspend" not in recorder.rpcs()
 
 
-@pytest.mark.parametrize("overruns, deletes", [(1, 2), (5, 5)])
-async def test_close_sends_a_delete_again_when_it_outruns_its_deadline(overruns: int, deletes: int) -> None:
+@pytest.mark.parametrize(
+    "code, details, overruns, deletes",
+    [
+        (grpc.StatusCode.DEADLINE_EXCEEDED, "Deadline Exceeded", 1, 2),
+        (grpc.StatusCode.DEADLINE_EXCEEDED, "Deadline Exceeded", 5, 5),
+        # ateapi reached the deadline first and reset the stream.
+        (grpc.StatusCode.CANCELLED, "Stream removed (RST_STREAM (Received RST_STREAM with error code 8))", 1, 2),
+    ],
+)
+async def test_close_sends_a_delete_again_when_it_outruns_its_deadline(
+    code: grpc.StatusCode, details: str, overruns: int, deletes: int
+) -> None:
     recorder = _Recorder()
     provider = _make_provider(recorder)
     handle = await provider.create(SandboxSpec(image=IMAGE))
@@ -663,7 +673,7 @@ async def test_close_sends_a_delete_again_when_it_outruns_its_deadline(overruns:
             sent += 1
             if sent <= overruns:
                 # ateapi ended the delete with the caller: the actor is still there.
-                raise _grpc_error(grpc.StatusCode.DEADLINE_EXCEEDED, "Deadline Exceeded")
+                raise _grpc_error(code, details)
         return await inner(rpc, request)
 
     provider._control = control  # type: ignore[method-assign]

@@ -1268,7 +1268,8 @@ class SubstrateProvider:
                 except grpc.aio.AioRpcError as e:
                     if e.code() == grpc.StatusCode.NOT_FOUND:
                         return
-                    if e.code() != grpc.StatusCode.DEADLINE_EXCEEDED:
+                    # CANCELLED: ateapi reached the deadline first and reset the stream.
+                    if e.code() not in (grpc.StatusCode.DEADLINE_EXCEEDED, grpc.StatusCode.CANCELLED):
                         raise RuntimeError(f"deleting actor {actor.name!r} failed: {e.details()}") from e
                     if attempt == _DELETE_ATTEMPTS:
                         raise RuntimeError(

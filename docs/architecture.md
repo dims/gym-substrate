@@ -359,7 +359,7 @@ stateDiagram-v2
 | `ateapi` restart, lease conflict, PostgreSQL out of connections | gRPC UNAVAILABLE, ABORTED, INTERNAL | five attempts with exponential backoff and jitter |
 | Pause fails | `SuspendActor` error | warning; the actor stays running; the next step works |
 | Pause outruns the client deadline | `SuspendActor` DEADLINE_EXCEEDED | the state is polled for up to `grpc_timeout_s`; the pause is not re-sent |
-| Delete outruns the client deadline | `DeleteActor` DEADLINE_EXCEEDED | `ateapi` ends the delete with its caller and the actor stays `DELETING` on its worker, so `close()` sends the delete again, five times at most; each extra call logs a warning and counts in `delete_retries`, which the burn driver prints and the ladder summary sums |
+| Delete outruns the client deadline | `DeleteActor` DEADLINE_EXCEEDED, or CANCELLED when `ateapi` reaches the deadline first and resets the stream | `ateapi` ends the delete with its caller and the actor stays `DELETING` on its worker, so `close()` sends the delete again, five times at most; each extra call logs a warning and counts in `delete_retries`, which the burn driver prints and the ladder summary sums |
 | Worker evicted while running | `evicting: true` on a reply | suspend to storage when idle, or in `pause()` |
 | Worker evicted while paused | nothing: no process to signal | the snapshot goes with the node; suspend before rollouts |
 | Agent process dies mid-rollout | nothing: Substrate has no TTL | the actors stay parked until deleted (`scripts/delete_actors.py`) |
