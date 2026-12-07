@@ -76,7 +76,16 @@ else
     echo "microvm assets seeded from $MICROVM_ASSET_DIR: $(tr '\n' ' ' < "$A/.asset-versions")"
   fi
   go run ./cmd/ate-setup --kind --credential-provider='{"name":"k8s.io"}' deploy ate-system \
-    --sandbox-classes="$RUNTIME" --ingress-allowed-spiffe-ids="$INGRESS_CLIENT_ID" > "$LOG_DIR/install.log" 2>&1 || { tail -30 "$LOG_DIR/install.log"; fail INSTALL; }
+    --sandbox-classes="$RUNTIME" --ingress-allowed-spiffe-ids="$INGRESS_CLIENT_ID" > "$LOG_DIR/install.log" 2>&1
+  rc=$?
+  # What postgres-0 waited for: its rollout takes from 10 s to more than the 60 s the install waits.
+  {
+    kubectl -n ate-system get events --sort-by=.metadata.creationTimestamp \
+      -o custom-columns=CREATED:.metadata.creationTimestamp,LAST:.lastTimestamp,COUNT:.count,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message
+    kubectl -n ate-system describe pod postgres-0
+    kubectl -n podcertificate-controller-system logs deploy/podcertificate-controller
+  } > "$LOG_DIR/install-pods.log" 2>&1
+  [ "$rc" = 0 ] || { tail -30 "$LOG_DIR/install.log"; fail INSTALL; }
 fi
 kubectl -n ate-system wait --for=condition=Available deploy --all --timeout=600s >/dev/null || { kubectl -n ate-system get pods; fail ATE_SYSTEM_PODS; }
 pods_settled() { [ -z "$(kubectl -n ate-system get pods --no-headers 2>/dev/null | awk '$3 != "Running" && $3 != "Completed"')" ]; }
