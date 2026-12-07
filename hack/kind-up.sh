@@ -83,6 +83,8 @@ else
     kubectl -n ate-system get events --sort-by=.metadata.creationTimestamp \
       -o custom-columns=CREATED:.metadata.creationTimestamp,LAST:.lastTimestamp,COUNT:.count,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message
     kubectl -n ate-system describe pod postgres-0
+    kubectl -n ate-system logs postgres-0 -c postgres --previous
+    for node in $(kind get nodes); do docker exec "$node" journalctl -u kubelet --no-pager | grep PostStartHook; done
     kubectl -n podcertificate-controller-system logs deploy/podcertificate-controller
   } > "$LOG_DIR/install-pods.log" 2>&1
   [ "$rc" = 0 ] || { tail -30 "$LOG_DIR/install.log"; fail INSTALL; }
