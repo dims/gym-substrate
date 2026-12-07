@@ -390,7 +390,7 @@ kernel and docker limits (recorded for the revert); `install-tools.sh` puts Go, 
 and uv under the user's home; `sudo sshd-priority.sh` keeps sshd responsive under load. At the end
 `wipe.sh plan`, then `wipe.sh wipe` (our processes, the kind cluster, everything the baseline did
 not have), then `sudo revert-root.sh` (the files, the sysctls and the packages prep-root added, by
-name and never autoremove, and the mode of `/dev/kvm`, which Substrate's kind script widens on the
+name and never autoremove, docker's `docker0` link, and the mode of `/dev/kvm`, which Substrate's kind script widens on the
 host through the node's bind mount), and `~/.ssh` by hand last.
 
 ### Probes

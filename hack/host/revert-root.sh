@@ -4,7 +4,7 @@
 #
 # Undo hack/host/prep-root.sh on a borrowed host, after hack/host/wipe.sh wipe: the files it wrote,
 # the running sysctl values (back to what prep-root recorded), the packages it added (by name from
-# its before/after lists, never autoremove), docker's state and group, the sshd priority, the mode of
+# its before/after lists, never autoremove), docker's state, group and docker0 link, the sshd priority, the mode of
 # /dev/kvm (back to the baseline's).
 #   sudo hack/host/revert-root.sh [USER] [keep-docker]
 set -u
@@ -22,6 +22,7 @@ if [ "${2:-}" != keep-docker ]; then
   systemctl stop docker docker.socket containerd 2>/dev/null
   if apt-get purge -y -qq docker.io docker-buildx > "$P/apt-purge.log" 2>&1; then echo "docker packages purged"; else echo "apt purge FAILED"; tail -3 "$P/apt-purge.log"; fi
   rm -rf /var/lib/docker /etc/docker /var/lib/containerd /etc/containerd; groupdel docker 2>/dev/null; echo "docker state and group removed"
+  ip link delete docker0 2>/dev/null && echo "docker0 link deleted"
   echo "docker iptables chains still loaded until a reboot: $(iptables -S 2>/dev/null | grep -c DOCKER)"
 fi
 # Every other package prep-root added, by name from its before/after lists, including the

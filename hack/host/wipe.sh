@@ -7,7 +7,7 @@
 #   hack/host/wipe.sh stop    end our processes and the kind cluster
 #   hack/host/wipe.sh wipe    stop, then remove everything of ours from the home directory and /tmp
 # What is ours: WORK (default ~/gym-substrate-run), the tools of hack/host/install-tools.sh, the
-# caches they made, EXTRA_DIRS (space separated, such as a bundle directory), and every home entry
+# caches they and the provider made, EXTRA_DIRS (space separated, such as a bundle directory), and every home entry
 # that was not there when hack/host/baseline.sh --save ran. Entries of the baseline stay. ~/.ssh
 # stays too: remove it by hand as the last command once the final check has passed. Then
 # hack/host/revert-root.sh. Never run wipe without reading plan first.
@@ -16,7 +16,7 @@ MODE=${1:-plan}; WORK="${WORK:-$HOME/gym-substrate-run}"; EXTRA_DIRS="${EXTRA_DI
 B="$HOME/.gym-substrate-host/baseline"
 [ -s "$B/home.txt" ] || { echo "no baseline under $B; run hack/host/baseline.sh --save at the start"; exit 1; }
 export PATH="$HOME/.local/bin:$HOME/tools/go/bin:$HOME/go/bin:$PATH"
-OURS_DIRS="$WORK $HOME/tools $HOME/go $HOME/.kube $HOME/.docker $HOME/.cache/uv $HOME/.cache/go-build $HOME/.cache/ate-setup $HOME/.local/share/uv $HOME/.config/uv $HOME/logs $EXTRA_DIRS"
+OURS_DIRS="$WORK $HOME/tools $HOME/go $HOME/.kube $HOME/.docker $HOME/.cache/uv $HOME/.cache/go-build $HOME/.cache/ate-setup $HOME/.cache/gym-substrate $HOME/.local/share/uv $HOME/.config/uv $HOME/logs $EXTRA_DIRS"
 OURS_FILES="$HOME/.local/bin/kubectl $HOME/.local/bin/uv $HOME/.local/bin/uvx $HOME/.local/bin/env $HOME/.local/bin/env.fish"
 home_entries() { find "$HOME" -mindepth 1 -maxdepth 1 -printf '%f\n' | grep -v -x '.gym-substrate-host' | sort; }
 extras() { home_entries | grep -v -x '.ssh' | comm -23 - "$B/home.txt"; }
