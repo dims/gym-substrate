@@ -97,7 +97,12 @@ EVAL_EXIT=$?
 END=$(date -u +%Y-%m-%dT%H:%M:%SZ); WALL=$(( $(date +%s) - T0 ))
 kill "$SAMPLER" 2>/dev/null
 sleep 5
-LEAKED=$(kubectl ate get actors -a "$ATESPACE" 2>/dev/null | awk 'NR>1' | wc -l)
+# Only Substrate actors are counted. Another provider's leftovers would read as 0.
+if grep -q '^ *substrate:' "$CFG"; then
+  LEAKED=$(kubectl ate get actors -a "$ATESPACE" 2>/dev/null | awk 'NR>1' | wc -l)
+else
+  LEAKED=n/a
+fi
 echo "$NAME policy=$(grep -o 'suspend_policy: [a-z_]*' "$CFG") n=$N wall=${WALL}s eval_exit=$EVAL_EXIT leaked_actors=$LEAKED start=$START end=$END"
 grep -E "\"mean/reward\"|eval_error_rate|Per-task latency|resolved_task_count" "$LOG_DIR/$NAME.log"
 python3 - "$RUN_DIR/$NAME.jsonl" "$SAMPLES" <<'PY'
