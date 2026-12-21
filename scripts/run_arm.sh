@@ -16,6 +16,11 @@
 # the agent server's venv). `gym env start` is tried twice: a component that dies at startup
 # leaves the others waiting for it.
 set -uo pipefail
+# The cleanup below frees the earlier servers' ports with fuser and waits on ss.
+# Both hide their errors, so without them the next arm starts on busy ports.
+for c in fuser ss; do
+  command -v "$c" >/dev/null || { echo "run_arm.sh needs $c (packages psmisc and iproute2)"; exit 1; }
+done
 NAME="$1"; CFG="$2"; N="$3"
 GYM_DIR="${GYM_DIR:-$PWD}"; RUN_DIR="${RUN_DIR:-$HOME/gym-run}"; LOG_DIR="${LOG_DIR:-$HOME/logs}"
 REPLAY_URL="${REPLAY_URL:-http://127.0.0.1:9797}"; ATESPACE="${ATESPACE:-nemo-gym}"
